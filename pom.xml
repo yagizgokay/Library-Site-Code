@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.3.5</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.group35</groupId>
+  <artifactId>library-site</artifactId>
+  <version>1.1.0</version>
+  <name>Library Site</name>
+  <description>Group 35 - Topic 15 Library Site (Kanban)</description>
+
+  <properties>
+    <java.version>21</java.version>
+    <jacoco.version>0.8.12</jacoco.version>
+    <!-- LIB-60c: minimum line coverage of the core packages (service + domain), see the check-core execution -->
+    <jacoco.core.line.minimum>0.80</jacoco.core.line.minimum>
+    <!-- LIB-52: the NFR load checks (@Tag("nfr"), ~11 min) are excluded from the default build; run with -Pnfr -->
+    <nfr.groups></nfr.groups>
+    <nfr.excludedGroups>nfr</nfr.excludedGroups>
+  </properties>
+
+  <dependencies>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-web</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-thymeleaf</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-security</artifactId></dependency>
+    <dependency><groupId>org.thymeleaf.extras</groupId><artifactId>thymeleaf-extras-springsecurity6</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-validation</artifactId></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
+    <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId></dependency>
+    <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
+    <dependency><groupId>com.h2database</groupId><artifactId>h2</artifactId><scope>runtime</scope></dependency>
+    <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
+
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-test</artifactId><scope>test</scope></dependency>
+  </dependencies>
+
+  <build>
+    <finalName>library-site</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions><execution><goals><goal>build-info</goal></goals></execution></executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions><execution><goals><goal>integration-test</goal><goal>verify</goal></goals></execution></executions>
+        <configuration>
+          <groups>${nfr.groups}</groups>
+          <excludedGroups>${nfr.excludedGroups}</excludedGroups>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.jacoco</groupId>
+        <artifactId>jacoco-maven-plugin</artifactId>
+        <version>${jacoco.version}</version>
+        <executions>
+          <execution><id>prepare-agent</id><goals><goal>prepare-agent</goal></goals></execution>
+          <execution><id>prepare-agent-it</id><goals><goal>prepare-agent-integration</goal></goals>
+            <configuration><destFile>${project.build.directory}/jacoco.exec</destFile><append>true</append></configuration></execution>
+          <execution><id>report</id><phase>verify</phase><goals><goal>report</goal></goals></execution>
+          <!-- LIB-60c: coverage gate on the core (business rule) packages; unit + integration data are merged in jacoco.exec.
+               Gate scope: com.group35.library.service and com.group35.library.domain only. Outside the gate (still in the
+               report): LibraryApplication (main method), config (Spring wiring, seed data), repo (Spring Data interfaces),
+               web (controllers, covered by MockMvc / acceptance tests, no business rules). Runs after the report in verify;
+               the build fails when core line coverage drops below jacoco.core.line.minimum. -->
+          <execution>
+            <id>check-core</id>
+            <phase>verify</phase>
+            <goals><goal>check</goal></goals>
+            <configuration>
+              <includes>
+                <include>com/group35/library/service/**</include>
+                <include>com/group35/library/domain/**</include>
+              </includes>
+              <rules>
+                <rule>
+                  <element>BUNDLE</element>
+                  <limits>
+                    <limit>
+                      <counter>LINE</counter>
+                      <value>COVEREDRATIO</value>
+                      <minimum>${jacoco.core.line.minimum}</minimum>
+                    </limit>
+                  </limits>
+                </rule>
+              </rules>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- LIB-52: ./mvnw -B -Pnfr verify runs only the @Tag("nfr") integration tests (unit tests still run).
+         JaCoCo is skipped so instrumentation does not distort the latency numbers.
+         Shorter run: add -Dnfr.mixed.seconds=60 (the SRS reference duration is 600 s). -->
+    <profile>
+      <id>nfr</id>
+      <properties>
+        <nfr.groups>nfr</nfr.groups>
+        <nfr.excludedGroups></nfr.excludedGroups>
+        <jacoco.skip>true</jacoco.skip>
+      </properties>
+    </profile>
+  </profiles>
+</project>

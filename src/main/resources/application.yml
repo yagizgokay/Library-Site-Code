@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: library-site
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:library;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+library:
+  loan-days: 14
+  hold-days: 2  # CR-02 (D2-04): pickup window 2 calendar days, holdUntil = allocation time + 48 h
+  limits:
+    student: 3
+    academic: 5
+  # BR-07 hold-expiry job (Spring cron: sec min hour day month weekday); off with scheduling.enabled=false
+  hold-expiry-cron: "0 */15 * * * *"
+  seed: ${LIBRARY_SEED:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  info:
+    build:
+      enabled: true
+
+logging:
+  level:
+    com.group35.library: INFO
