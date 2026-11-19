@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('home')}"></header>
+<main>
+  <div class="page-head">
+    <div class="head-with-tile">
+      <span class="tile" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('library')}"></svg></span>
+      <div>
+        <h1 class="page-title plain">Welcome<span sec:authorize="isAuthenticated()">, <span sec:authentication="name">user</span></span></h1>
+        <p class="muted">Search the catalogue, reserve titles that are on loan, and follow your loans.</p>
+      </div>
+    </div>
+  </div>
+  <div class="quick-grid">
+    <a class="quick-card" th:href="@{/catalog}">
+      <span class="tile sm" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('search')}"></svg></span>
+      <strong>Catalogue</strong><span class="muted">Find titles by title, author or ISBN and see what is on the shelf.</span>
+    </a>
+    <a class="quick-card" sec:authorize="hasRole('MEMBER')" th:href="@{/me}">
+      <span class="tile sm green" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('book-open')}"></svg></span>
+      <strong>My Library</strong><span class="muted">Your loans, due dates and reservations.</span>
+    </a>
+    <a class="quick-card" sec:authorize="hasRole('LIBRARIAN')" th:href="@{/librarian}">
+      <span class="tile sm amber" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('clipboard')}"></svg></span>
+      <strong>Circulation Desk</strong><span class="muted">Lend, return and withdraw copies.</span>
+    </a>
+    <a class="quick-card" sec:authorize="hasRole('LIBRARIAN')" th:href="@{/librarian/holds}">
+      <span class="tile sm green" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('inbox')}"></svg></span>
+      <strong>Hold Shelf</strong><span class="muted">Copies set aside and members waiting.</span>
+    </a>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

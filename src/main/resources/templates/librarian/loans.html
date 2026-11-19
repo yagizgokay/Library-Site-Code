@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Active loans')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('desk')}"></header>
+<main>
+  <div th:replace="~{fragments/layout :: messages}"></div>
+  <a class="back-link" th:href="@{/librarian}"><svg th:replace="~{fragments/icons :: icon('arrow-left')}"></svg> Back to the desk</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title amber"><svg th:replace="~{fragments/icons :: icon('list')}"></svg> Active loans</h1>
+      <p class="muted">Every copy currently out, overdue loans first, then by due date.</p>
+    </div>
+  </div>
+  <section class="table-card">
+    <h2 class="card-title"><svg th:replace="~{fragments/icons :: icon('list')}"></svg> Loan List</h2>
+    <p class="muted pad" th:if="${loans.isEmpty()}">No items are on loan.</p>
+    <div class="table-wrap" th:unless="${loans.isEmpty()}">
+      <table class="data-table light">
+        <caption class="visually-hidden">Overdue loans first, then by due date.</caption>
+        <thead>
+        <tr><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Title</th><th scope="col">Barcode</th><th scope="col">Member</th><th scope="col">Borrowed</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="l : ${loans}">
+          <td th:text="${@fmt.date(l.dueAt())}">15 Dec 2026</td>
+          <td>
+            <span th:if="${l.overdue()}" class="badge OVERDUE"><svg th:replace="~{fragments/icons :: icon('x-circle')}"></svg> Overdue</span>
+            <span th:unless="${l.overdue()}" class="badge ONTIME"><svg th:replace="~{fragments/icons :: icon('clock')}"></svg> On time</span>
+          </td>
+          <td><strong th:text="${l.title()}">Title</strong></td>
+          <td class="mono muted" th:text="${l.barcode()}">C-0001</td>
+          <td><span th:text="${l.memberName()}">Sam Student</span> <span class="muted" th:text="|(${l.username()})|">(student1)</span></td>
+          <td class="muted" th:text="${@fmt.date(l.loanedAt())}">1 Dec 2026</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

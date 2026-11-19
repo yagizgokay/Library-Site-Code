@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${detail.summary().title()})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('catalog')}"></header>
+<main th:with="s=${detail.summary()}">
+  <div th:replace="~{fragments/layout :: messages}"></div>
+  <a class="back-link" th:href="@{/catalog}"><svg th:replace="~{fragments/icons :: icon('arrow-left')}"></svg> Back to the catalogue</a>
+
+  <article class="detail-card">
+    <div class="cover" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('book')}"></svg></div>
+    <div class="detail-body">
+      <span class="tag tag-primary" th:text="${s.category()}">Fiction</span>
+      <h1 th:text="${s.title()}">Title</h1>
+      <p class="byline">by <strong th:text="${s.author()}">Author</strong></p>
+      <hr>
+      <dl class="detail-facts">
+        <div><dt>ISBN</dt><dd><svg th:replace="~{fragments/icons :: icon('hash')}"></svg> <span th:text="${s.isbn()}">ISBN</span></dd></div>
+        <div><dt>Copies</dt><dd><svg th:replace="~{fragments/icons :: icon('layers')}"></svg> <span th:text="${s.totalCopies()}">2</span></dd></div>
+        <div><dt>Status</dt>
+          <dd class="stock" th:classappend="${s.totalCopies() == 0} ? 'none' : (${s.availableCopies() > 0} ? 'ok' : 'out')">
+            <span class="dot" aria-hidden="true"></span>
+            <span th:text="|${s.availableCopies()} of ${s.totalCopies()} available|">1 of 2 available</span>
+          </dd>
+        </div>
+        <div th:if="${s.earliestDueAt() != null}"><dt>Next due</dt><dd><svg th:replace="~{fragments/icons :: icon('calendar')}"></svg> <span th:text="${@fmt.date(s.earliestDueAt())}">15 Dec 2026</span></dd></div>
+      </dl>
+      <form sec:authorize="hasRole('MEMBER')" th:if="${s.reservable()}" th:action="@{/me/reservations}" method="post" class="reserve-box">
+        <input type="hidden" name="itemId" th:value="${s.itemId()}">
+        <p class="muted">No copy is on the shelf right now. Reserve it and we will set the next free copy aside for you.</p>
+        <button type="submit" class="btn btn-primary"><span>Reserve</span></button>
+      </form>
+    </div>
+  </article>
+
+  <section class="table-card" aria-labelledby="copies-h">
+    <h2 id="copies-h" class="card-title"><svg th:replace="~{fragments/icons :: icon('list')}"></svg> Copies</h2>
+    <p class="muted pad" th:if="${detail.copies().isEmpty()}">This title has no copies.</p>
+    <div class="table-wrap" th:unless="${detail.copies().isEmpty()}">
+      <table class="data-table light">
+        <thead>
+        <tr><th scope="col">Barcode</th><th scope="col">State</th><th scope="col">Due back</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${detail.copies()}">
+          <td class="mono" th:text="${c.barcode()}">C-0001</td>
+          <td><span class="badge" th:classappend="${c.state()}" th:text="${c.state()}">AVAILABLE</span></td>
+          <td th:text="${c.dueAt() != null} ? ${@fmt.date(c.dueAt())} : '—'">—</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

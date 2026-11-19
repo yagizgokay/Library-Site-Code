@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${title != null} ? ${title} : 'Error')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('')}"></header>
+<main class="narrow">
+  <!-- Used by GlobalErrorHandler and by Spring Boot's /error page; never shows exception details. -->
+  <div class="panel error-panel" role="alert">
+    <span class="tile red" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('alert')}"></svg></span>
+    <h1 th:text="${title != null} ? ${title} : (${status == 403} ? 'Not allowed' : (${status == 404} ? 'Not found' : 'Error'))">Error</h1>
+    <p th:if="${friendlyMessage != null}" th:text="${friendlyMessage}">Error.</p>
+    <p th:if="${friendlyMessage == null}" th:switch="${status}">
+      <span th:case="403">This page is not available to your account.</span>
+      <span th:case="404">Page not found.</span>
+      <span th:case="400">The request was incomplete.</span>
+      <span th:case="*">Internal server error. If it persists, contact the library desk.</span>
+    </p>
+    <a class="btn btn-primary" th:href="@{/catalog}"><svg th:replace="~{fragments/icons :: icon('arrow-left')}"></svg> Go to the catalogue</a>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

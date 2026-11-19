@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hold shelf')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('desk')}"></header>
+<main>
+  <div th:replace="~{fragments/layout :: messages}"></div>
+  <a class="back-link" th:href="@{/librarian}"><svg th:replace="~{fragments/icons :: icon('arrow-left')}"></svg> Back to the desk</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title amber"><svg th:replace="~{fragments/icons :: icon('inbox')}"></svg> Hold shelf and reservations</h1>
+      <p class="muted">Copies set aside for pickup and members waiting for a copy.</p>
+    </div>
+  </div>
+
+  <!-- UR-08 / SR-16: expiry has run before this list is read (SR-09) -->
+  <section class="table-card" aria-labelledby="holds-h">
+    <h2 id="holds-h" class="card-title"><svg th:replace="~{fragments/icons :: icon('inbox')}"></svg> Hold shelf</h2>
+    <p class="muted pad" th:if="${holds.isEmpty()}">No copies are set aside.</p>
+    <div class="table-wrap" th:unless="${holds.isEmpty()}">
+      <table class="data-table light">
+        <caption>Ready for pickup, the hold ending soonest first.</caption>
+        <thead>
+        <tr><th scope="col">Hold ends</th><th scope="col">Barcode</th><th scope="col">Title</th><th scope="col">Member</th><th scope="col" class="text-end"><span class="visually-hidden">Action</span></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${holds}">
+          <td><span class="badge READY"><svg th:replace="~{fragments/icons :: icon('clock')}"></svg> <span th:text="${@fmt.dateTime(h.holdUntil())}">4 Dec 2026, 09:00</span></span></td>
+          <td class="mono muted" th:text="${h.barcode()}">C-0001</td>
+          <td><strong th:text="${h.title()}">Title</strong></td>
+          <td><span th:text="${h.memberName()}">Sara Student</span> <span class="muted" th:text="|(${h.username()})|">(student2)</span></td>
+          <td class="text-end">
+            <form th:action="@{/librarian/reservations/{id}/cancel(id=${h.reservationId()})}" method="post">
+              <button type="submit" class="btn btn-sm btn-outline-danger" th:attr="aria-label=|Cancel hold of ${h.memberName()} for ${h.title()}|">Cancel</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SR-13: a librarian may cancel any WAITING reservation -->
+  <section class="table-card" aria-labelledby="waiting-h">
+    <h2 id="waiting-h" class="card-title"><svg th:replace="~{fragments/icons :: icon('bookmark')}"></svg> Waiting reservations</h2>
+    <p class="muted pad" th:if="${waiting.isEmpty()}">No one is waiting.</p>
+    <div class="table-wrap" th:unless="${waiting.isEmpty()}">
+      <table class="data-table light">
+        <thead>
+        <tr><th scope="col">Title</th><th scope="col">Member</th><th scope="col">Reserved</th><th scope="col" class="text-end"><span class="visually-hidden">Action</span></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="w : ${waiting}">
+          <td><strong th:text="${w.title()}">Title</strong></td>
+          <td><span th:text="${w.memberName()}">Sara Student</span> <span class="muted" th:text="|(${w.username()})|">(student2)</span></td>
+          <td class="muted" th:text="${@fmt.dateTime(w.createdAt())}">1 Dec 2026, 10:00</td>
+          <td class="text-end">
+            <form th:action="@{/librarian/reservations/{id}/cancel(id=${w.reservationId()})}" method="post">
+              <button type="submit" class="btn btn-sm btn-outline-danger" th:attr="aria-label=|Cancel reservation of ${w.memberName()} for ${w.title()}|">Cancel</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

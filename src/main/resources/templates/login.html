@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('')}"></header>
+<main class="narrow">
+  <div class="form-card">
+    <div class="form-card-head success">
+      <h1><svg th:replace="~{fragments/icons :: icon('log-in')}"></svg> Sign In</h1>
+      <p>Welcome back to the library</p>
+    </div>
+    <div class="form-card-body">
+      <div class="alert error" role="alert" th:if="${param.error}"><svg th:replace="~{fragments/icons :: icon('alert')}"></svg> <span>Invalid username or password.</span></div>
+      <div class="alert success" role="status" th:if="${param.logout}"><svg th:replace="~{fragments/icons :: icon('check-circle')}"></svg> <span>You have been signed out.</span></div>
+      <form th:action="@{/login}" method="post">
+        <div class="field">
+          <label for="username">Username</label>
+          <div class="input-group">
+            <span class="addon"><svg th:replace="~{fragments/icons :: icon('user')}"></svg></span>
+            <input id="username" name="username" placeholder="Your username" autocomplete="username" autofocus required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-group">
+            <span class="addon"><svg th:replace="~{fragments/icons :: icon('lock')}"></svg></span>
+            <input id="password" type="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success btn-block"><svg th:replace="~{fragments/icons :: icon('check-circle')}"></svg> Sign In</button>
+      </form>
+    </div>
+    <div class="form-card-foot">Demo accounts (synthetic): librarian, student1, student2, academic1; password <code>demo123</code></div>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

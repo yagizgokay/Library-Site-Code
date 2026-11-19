@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Catalogue')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('catalog')}"></header>
+<main th:with="shelf=${#aggregates.sum(entries.![availableCopies()])}, stock=${#aggregates.sum(entries.![totalCopies()])}">
+  <div th:replace="~{fragments/layout :: messages}"></div>
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title"><svg th:replace="~{fragments/icons :: icon('book-open')}"></svg> Library Search</h1>
+      <p class="muted">Find your next favourite book in our collection.</p>
+    </div>
+    <div class="stat-card" th:unless="${entries.isEmpty()}">
+      <div class="stat-top"><span class="stat-label">On the shelf</span><span class="chip"><svg th:replace="~{fragments/icons :: icon('layers')}"></svg> <span th:text="|${entries.size()} titles|">6 titles</span></span></div>
+      <div class="stat-value"><strong th:text="${shelf}">70</strong> <span class="muted" th:text="|/ ${stock} copies|">/ 100 copies</span></div>
+      <div class="meter" aria-hidden="true"><span th:style="|width:${stock == 0 ? 0 : shelf * 100 / stock}%|"></span></div>
+    </div>
+  </div>
+
+  <form class="filter-panel" th:action="@{/catalog}" method="get" role="search">
+    <div class="field grow">
+      <label for="q">Search term</label>
+      <div class="input-icon">
+        <svg th:replace="~{fragments/icons :: icon('search')}"></svg>
+        <input id="q" name="q" type="search" th:value="${q}" placeholder="Book title, author or ISBN…" autofocus>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary"><svg th:replace="~{fragments/icons :: icon('search')}"></svg> Search</button>
+    <a th:unless="${q.isEmpty()}" class="btn btn-light" th:href="@{/catalog}">Clear</a>
+  </form>
+
+  <div class="panel empty" th:if="${entries.isEmpty()}">
+    <svg th:replace="~{fragments/icons :: icon('search')}"></svg>
+    <p th:text="${q.isEmpty()} ? 'The catalogue is empty.' : |No titles match “${q}”.|">No titles match.</p>
+  </div>
+  <div class="table-card" th:unless="${entries.isEmpty()}">
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption th:text="${q.isEmpty()} ? |All titles (${entries.size()})| : |${entries.size()} result(s) for “${q}”|">Results</caption>
+        <thead>
+        <tr>
+          <th scope="col">Book Title</th>
+          <th scope="col">Author</th>
+          <th scope="col">ISBN</th>
+          <th scope="col">Category</th>
+          <th scope="col">Stock Status</th>
+          <th scope="col" class="text-end">Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${entries}">
+          <td class="title-cell"><svg th:replace="~{fragments/icons :: icon('book')}"></svg> <a th:href="@{/catalog/{id}(id=${e.itemId})}" th:text="${e.title}">Title</a></td>
+          <td class="muted" th:text="${e.author}">Author</td>
+          <td class="mono muted" th:text="${e.isbn}">ISBN</td>
+          <td><span class="tag" th:text="${e.category}">Category</span></td>
+          <td>
+            <span class="stock" th:classappend="${e.totalCopies == 0} ? 'none' : (${e.availableCopies > 0} ? 'ok' : 'out')">
+              <span class="dot" aria-hidden="true"></span>
+              <span th:text="|${e.availableCopies} of ${e.totalCopies} available|">1 of 2 available</span>
+            </span>
+            <small class="muted d-block" th:if="${e.earliestDueAt != null}" th:text="|Next due ${@fmt.date(e.earliestDueAt)}|">Next due</small>
+            <small class="muted d-block" th:if="${e.reservable() and e.earliestDueAt == null}">Copies set aside for other members</small>
+            <small class="muted d-block" th:if="${e.totalCopies == 0}">No longer lent</small>
+          </td>
+          <td class="text-end">
+            <div class="actions">
+              <form sec:authorize="hasRole('MEMBER')" th:if="${e.reservable()}" th:action="@{/me/reservations}" method="post">
+                <input type="hidden" name="itemId" th:value="${e.itemId}">
+                <button type="submit" class="btn btn-sm btn-primary" th:attr="aria-label=|Reserve ${e.title}|"><span>Reserve</span></button>
+              </form>
+              <a class="btn btn-sm btn-outline" th:href="@{/catalog/{id}(id=${e.itemId})}" th:attr="aria-label=|View details of ${e.title}|">View Details <svg th:replace="~{fragments/icons :: icon('arrow-right')}"></svg></a>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

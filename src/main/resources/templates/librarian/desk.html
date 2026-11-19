@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Circulation desk')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('desk')}"></header>
+<main>
+  <div th:replace="~{fragments/layout :: messages}"></div>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title amber"><svg th:replace="~{fragments/icons :: icon('clipboard')}"></svg> Circulation Desk</h1>
+      <p class="muted">Lend, return and withdraw copies, and keep an eye on the hold shelf.</p>
+    </div>
+    <div class="row">
+      <a class="btn btn-light" th:href="@{/librarian/loans}"><svg th:replace="~{fragments/icons :: icon('list')}"></svg> Active loans</a>
+      <a class="btn btn-success" th:href="@{/librarian/holds}"><svg th:replace="~{fragments/icons :: icon('inbox')}"></svg> Hold shelf and reservations</a>
+    </div>
+  </div>
+
+  <div class="desk-grid">
+    <!-- UR-02 / SR-17 / NFR-03: scan barcode, type username + Enter, Enter on Confirm -->
+    <section class="form-card lend" aria-labelledby="lend-h">
+      <div class="form-card-head primary"><h2 id="lend-h"><svg th:replace="~{fragments/icons :: icon('package')}"></svg> Lend Book</h2></div>
+      <div class="form-card-body">
+        <div th:if="${preview}" class="confirm" id="lend-confirm">
+          <dl class="confirm-facts">
+            <div><dt>Member</dt><dd><strong th:text="${preview.memberName()}">Sam Student</strong> <span class="muted">(<span th:text="${preview.username()}">student1</span>)</span></dd></div>
+            <div><dt>Title</dt><dd><strong th:text="${preview.title()}">Clean Code</strong></dd></div>
+            <div><dt>Copy</dt><dd><span class="mono" th:text="${preview.barcode()}">C-0001</span> <span th:class="|badge ${preview.copyState().name()}|" th:text="${preview.copyState().name()}">AVAILABLE</span></dd></div>
+          </dl>
+          <form th:action="@{/librarian/loans}" method="post" class="stack">
+            <input type="hidden" name="barcode" th:value="${preview.barcode()}">
+            <input type="hidden" name="username" th:value="${preview.username()}">
+            <button type="submit" id="lend-confirm-button" class="btn btn-success btn-block btn-lg" autofocus><svg th:replace="~{fragments/icons :: icon('check-circle')}"></svg> Confirm loan</button>
+            <a class="btn btn-secondary btn-block" th:href="@{/librarian}"><svg th:replace="~{fragments/icons :: icon('arrow-left')}"></svg> Cancel</a>
+          </form>
+        </div>
+        <form th:unless="${preview}" th:action="@{/librarian}" method="get" class="stack" aria-describedby="lend-help">
+          <div class="field">
+            <label for="lend-barcode">Copy barcode</label>
+            <div class="input-group">
+              <span class="addon"><svg th:replace="~{fragments/icons :: icon('hash')}"></svg></span>
+              <input id="lend-barcode" name="barcode" required autocomplete="off" placeholder="Scan or type a barcode" th:value="${barcode}"
+                     th:autofocus="${focus == 'lend'}">
+            </div>
+          </div>
+          <div class="field">
+            <label for="lend-username">Member username</label>
+            <div class="input-group">
+              <span class="addon"><svg th:replace="~{fragments/icons :: icon('user')}"></svg></span>
+              <input id="lend-username" name="username" required autocomplete="off" placeholder="e.g. student1" th:value="${username}">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-success btn-block btn-lg"><svg th:replace="~{fragments/icons :: icon('check-circle')}"></svg> Check</button>
+          <p id="lend-help" class="hint">Press Enter to see the member and title, then Enter again to confirm.</p>
+        </form>
+      </div>
+    </section>
+
+    <div class="stack">
+      <!-- UR-03 / SRS 7.2 -->
+      <section class="form-card" aria-labelledby="return-h">
+        <div class="form-card-head dark"><h2 id="return-h"><svg th:replace="~{fragments/icons :: icon('return')}"></svg> Return</h2></div>
+        <div class="form-card-body">
+          <form th:action="@{/librarian/returns}" method="post" class="stack">
+            <div class="field">
+              <label for="return-barcode">Copy barcode</label>
+              <div class="input-group">
+                <span class="addon"><svg th:replace="~{fragments/icons :: icon('hash')}"></svg></span>
+                <input id="return-barcode" name="barcode" required autocomplete="off" placeholder="Scan or type a barcode"
+                       th:autofocus="${focus == 'return' and preview == null}">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block"><svg th:replace="~{fragments/icons :: icon('return')}"></svg> Return</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- UR-07 / SR-11 -->
+      <section class="form-card" aria-labelledby="withdraw-h">
+        <div class="form-card-head danger"><h2 id="withdraw-h"><svg th:replace="~{fragments/icons :: icon('archive')}"></svg> Withdraw a copy</h2></div>
+        <div class="form-card-body">
+          <form th:action="@{/librarian/withdrawals}" method="post" class="stack">
+            <div class="field">
+              <label for="withdraw-barcode">Copy barcode</label>
+              <div class="input-group">
+                <span class="addon"><svg th:replace="~{fragments/icons :: icon('hash')}"></svg></span>
+                <input id="withdraw-barcode" name="barcode" required autocomplete="off" placeholder="Scan or type a barcode"
+                       th:autofocus="${focus == 'withdraw' and preview == null}">
+              </div>
+            </div>
+            <div class="field">
+              <label for="withdraw-reason">Reason</label>
+              <select id="withdraw-reason" name="reason">
+                <option value="">Choose a reason</option>
+                <option th:each="r : ${reasons}" th:value="${r.name()}"
+                        th:text="${#strings.capitalize(#strings.toLowerCase(r.name()))}">Lost</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-outline-danger btn-block"><svg th:replace="~{fragments/icons :: icon('archive')}"></svg> Withdraw</button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

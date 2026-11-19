@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My library')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('me')}"></header>
+<main>
+  <div th:replace="~{fragments/layout :: messages}"></div>
+  <div class="page-head">
+    <div class="head-with-tile">
+      <span class="tile" aria-hidden="true"><svg th:replace="~{fragments/icons :: icon('book-open')}"></svg></span>
+      <div>
+        <h1 class="page-title plain">My Library</h1>
+        <p class="muted">Track your active loans, due dates and reservations.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="table-card" aria-labelledby="loans-h">
+    <h2 id="loans-h" class="card-title"><svg th:replace="~{fragments/icons :: icon('list')}"></svg> Loaned Books List</h2>
+    <p class="muted pad" th:if="${library.loans().isEmpty()}">You have no items on loan.</p>
+    <div class="table-wrap" th:unless="${library.loans().isEmpty()}">
+      <table class="data-table light">
+        <thead>
+        <tr><th scope="col">Book Title</th><th scope="col">Barcode</th><th scope="col">Borrowed</th>
+          <th scope="col"><svg th:replace="~{fragments/icons :: icon('calendar')}"></svg> Due Date</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="l : ${library.loans()}">
+          <td class="title-cell"><svg th:replace="~{fragments/icons :: icon('book')}"></svg> <strong th:text="${l.title()}">Title</strong></td>
+          <td class="mono muted" th:text="${l.barcode()}">C-0001</td>
+          <td class="muted" th:text="${@fmt.date(l.loanedAt())}">1 Dec 2026</td>
+          <td th:text="${@fmt.date(l.dueAt())}">15 Dec 2026</td>
+          <td>
+            <span th:if="${l.overdue()}" class="badge OVERDUE"><svg th:replace="~{fragments/icons :: icon('x-circle')}"></svg> Overdue</span>
+            <span th:unless="${l.overdue()}" class="badge ONTIME"><svg th:replace="~{fragments/icons :: icon('clock')}"></svg> On time</span>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="table-card" aria-labelledby="res-h">
+    <h2 id="res-h" class="card-title"><svg th:replace="~{fragments/icons :: icon('bookmark')}"></svg> My Reservations</h2>
+    <p class="muted pad" th:if="${library.reservations().isEmpty()}">You have no reservations. Titles with no copy on the shelf can be reserved from the <a th:href="@{/catalog}">catalogue</a>.</p>
+    <div class="table-wrap" th:unless="${library.reservations().isEmpty()}">
+      <table class="data-table light">
+        <thead>
+        <tr><th scope="col">Book Title</th><th scope="col">Reserved</th><th scope="col">Status</th><th scope="col">Details</th><th scope="col" class="text-end"><span class="visually-hidden">Action</span></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${library.reservations()}">
+          <td class="title-cell"><svg th:replace="~{fragments/icons :: icon('book')}"></svg> <a th:href="@{/catalog/{id}(id=${r.itemId()})}" th:text="${r.title()}">Title</a></td>
+          <td class="muted" th:text="${@fmt.date(r.createdAt())}">1 Dec 2026</td>
+          <td th:switch="${r.status().name()}">
+            <span th:case="'WAITING'" class="badge WAITING">Waiting</span>
+            <span th:case="'READY'" class="badge READY">Ready for pickup</span>
+            <span th:case="'FULFILLED'" class="badge FULFILLED">Collected</span>
+            <span th:case="'CANCELLED'" class="badge CANCELLED">Cancelled</span>
+            <span th:case="'EXPIRED'" class="badge EXPIRED">Expired</span>
+          </td>
+          <td th:switch="${r.status().name()}">
+            <span th:case="'WAITING'" th:text="|Number ${r.queuePosition()} in the queue|">Number 1 in the queue</span>
+            <strong th:case="'READY'" th:text="|Please collect it by ${@fmt.dateTime(r.holdUntil())}|">Collect by</strong>
+            <span th:case="'CANCELLED'" class="muted" th:text="${r.cancelReason() != null} ? ${r.cancelReason()} : 'Cancelled'">Cancelled</span>
+            <span th:case="'EXPIRED'" class="muted">Not collected in time. You can reserve it again.</span>
+            <span th:case="*" class="muted"></span>
+          </td>
+          <td class="text-end">
+            <form th:if="${r.cancellable()}" th:action="@{/me/reservations/{id}/cancel(id=${r.id()})}" method="post">
+              <button type="submit" class="btn btn-sm btn-outline-danger" th:attr="aria-label=|Cancel reservation for ${r.title()}|">Cancel</button>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

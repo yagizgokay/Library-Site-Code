@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · Library Site'">Library Site</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<!-- active: 'home' | 'catalog' | 'me' | 'desk' | ''; highlights the current section -->
+<header class="topbar" th:fragment="header(active)">
+  <div class="topbar-inner">
+    <a class="brand" th:href="@{/}"><svg th:replace="~{fragments/icons :: icon('library')}"></svg> Library Site</a>
+    <nav class="nav" aria-label="Main">
+      <a sec:authorize="isAuthenticated()" th:href="@{/}" th:classappend="${active == 'home'} ? 'active'" th:aria-current="${active == 'home'} ? 'page' : null"><svg th:replace="~{fragments/icons :: icon('home')}"></svg> Home</a>
+      <a sec:authorize="isAuthenticated()" th:href="@{/catalog}" th:classappend="${active == 'catalog'} ? 'active'" th:aria-current="${active == 'catalog'} ? 'page' : null"><svg th:replace="~{fragments/icons :: icon('search')}"></svg> Catalogue</a>
+      <a sec:authorize="hasRole('MEMBER')" th:href="@{/me}" th:classappend="${active == 'me'} ? 'active'" th:aria-current="${active == 'me'} ? 'page' : null"><svg th:replace="~{fragments/icons :: icon('book-open')}"></svg> My Library</a>
+      <a sec:authorize="hasRole('LIBRARIAN')" class="nav-mgmt" th:href="@{/librarian}" th:classappend="${active == 'desk'} ? 'active'" th:aria-current="${active == 'desk'} ? 'page' : null"><svg th:replace="~{fragments/icons :: icon('clipboard')}"></svg> Circulation Desk</a>
+    </nav>
+    <div class="nav-right">
+      <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="user-menu">
+        <span class="user"><svg th:replace="~{fragments/icons :: icon('user')}"></svg> <span sec:authentication="name">user</span></span>
+        <button class="btn btn-sm btn-nav" type="submit"><svg th:replace="~{fragments/icons :: icon('log-out')}"></svg> Log out</button>
+      </form>
+      <a sec:authorize="!isAuthenticated()" class="btn btn-sm btn-primary" th:href="@{/login}">Sign In</a>
+    </div>
+  </div>
+</header>
+<div th:fragment="messages">
+  <div class="alert error" role="alert" th:if="${error}"><svg th:replace="~{fragments/icons :: icon('alert')}"></svg> <span th:text="${error}">error</span></div>
+  <div class="alert success" role="status" th:if="${success}"><svg th:replace="~{fragments/icons :: icon('check-circle')}"></svg> <span th:text="${success}">ok</span></div>
+</div>
+<footer class="site-footer" th:fragment="footer">© 2026 · Library Automation Project</footer>
+</body>
+</html>
