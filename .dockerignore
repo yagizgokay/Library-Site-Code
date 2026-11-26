@@ -1,0 +1,10 @@
+# Only the CI-built jar is sent to the Docker build context (Dockerfile COPYs it).
+target/*
+!target/library-site.jar
+.git/
+.idea/
+.vscode/
+*.iml
+.env
+docs/
+deploy/

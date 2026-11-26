@@ -1,0 +1,34 @@
+# Library Site: OPTIONAL multi-stage image for local/manual builds without a JDK (LIB-3)
+# NOT used by CI: Jenkins builds ./Dockerfile from the tested jar. This file recompiles with
+# -DskipTests, so an image built from it is not the CI-tested binary. Use only for local tries:
+#   docker build -f Dockerfile.build --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t library-site:local .
+
+# ---- build stage ----
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /workspace
+COPY mvnw pom.xml ./
+COPY .mvn .mvn
+RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+COPY src src
+RUN ./mvnw -B -q -DskipTests package
+
+# ---- runtime stage ----
+FROM eclipse-temurin:21-jre
+ARG GIT_COMMIT=unknown
+ARG VERSION=local
+LABEL org.opencontainers.image.title="library-site" \
+      org.opencontainers.image.revision="${GIT_COMMIT}" \
+      org.opencontainers.image.version="${VERSION}"
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system --gid 10001 app \
+ && useradd --system --uid 10001 --gid app --no-create-home app
+WORKDIR /app
+COPY --from=build --chown=app:app /workspace/target/library-site.jar app.jar
+USER app
+EXPOSE 8080
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+HEALTHCHECK --interval=15s --timeout=3s --start-period=40s --retries=3 \
+  CMD curl -fsS http://localhost:8080/actuator/health | grep -q '"status":"UP"' || exit 1
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

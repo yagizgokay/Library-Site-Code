@@ -1,0 +1,38 @@
+# Library Site: test environment (app + PostgreSQL). LIB-3
+# Usage:  cp .env.example .env   (edit values)   then   docker compose -p library-test up -d
+# Variables come from .env (local) or from the shell environment (Jenkins).
+name: library-test
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-library}
+      POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - library-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    image: library-site:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/${DB_NAME:-library}}
+      DB_USER: ${DB_USER:?set DB_USER in .env}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      # Synthetic demo logins (shared password). true ONLY in the test environment.
+      LIBRARY_SEED: ${LIBRARY_SEED:-true}
+    ports:
+      - "8081:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  library-db-data:
